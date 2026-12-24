@@ -1,0 +1,76 @@
+"""Compact (~65-line cap) handoff snapshot generator for external AI chats."""
+import subprocess
+from pathlib import Path
+
+from external_chat.repo_map import build_repo_map
+from external_chat.sync import MASTER_FILE, sync_memory
+
+MAX_HANDOFF_LINES = 85
+
+
+def _sh(cmd: list[str], cwd: Path) -> str:
+    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
+    return res.stdout.strip()
+
+
+def _active_goal(root: Path) -> str:
+    plan = root / "PLAN.md"
+    if not plan.is_file():
+        return "- (No PLAN.md found; state active goal)"
+    for line in plan.read_text(encoding="utf-8", errors="ignore").splitlines():
+        s = line.strip()
+        if s.startswith("- [ ]"):
+            return s
+    return "- (All PLAN.md items checked or none listed)"
+
+
+def build_handoff(root: Path | None = None, max_lines: int = MAX_HANDOFF_LINES) -> str:
+    """Build a compact handoff markdown block capped at max_lines."""
+    base = Path(root).resolve() if root is not None else Path.cwd().resolve()
+    branch = _sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], base) or "unknown"
+    status = _sh(["git", "status", "-s"], base) or "Clean working tree"
+    commits = _sh(["git", "log", "-n", "5", "--oneline"], base) or "No commits yet"
+    goal = _active_goal(base)
+
+    rules_file = base / "external_chat" / "EXTERNAL_CHAT_MEMORY.md"
+    if not rules_file.is_file():
+        rules_file = MASTER_FILE
+    rules_txt = rules_file.read_text(encoding="utf-8").strip() if rules_file.is_file() else ""
+
+    header = []
+    if rules_txt:
+        header.append(rules_txt)
+    header.extend([
+        f"# Handoff: {base.name} ({branch})",
+        "## Status",
+        status,
+        "## Last 5 Commits",
+        commits,
+        "## Active Goal",
+        goal,
+    ])
+    used = sum(len(block.splitlines()) for block in header) + 1
+    map_budget = max(5, max_lines - used)
+    repo_map = build_repo_map(base, max_lines=map_budget)
+    lines = ("\n".join(header + [repo_map])).splitlines()
+
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+    return "\n".join(lines)
+
+
+def write_and_copy_handoff(root: Path | None = None) -> Path:
+    """Sync master rules, write HANDOFF.md, and copy to clipboard."""
+    base = Path(root).resolve() if root is not None else Path.cwd().resolve()
+    sync_memory()
+    text = build_handoff(base)
+    out = base / "HANDOFF.md"
+    out.write_text(text + "\n", encoding="utf-8")
+    subprocess.run(["clip.exe"], input=text.encode("utf-16le"), check=False)
+    return out
+
+
+if __name__ == "__main__":
+    dest = write_and_copy_handoff()
+    line_cnt = len(dest.read_text(encoding="utf-8").splitlines())
+    print(f"Saved {dest} ({line_cnt} lines) and copied to clipboard.")
