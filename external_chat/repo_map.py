@@ -1,4 +1,5 @@
 """Compact 1-line-per-file repository map generator."""
+import subprocess
 from pathlib import Path
 
 IGNORE_DIRS = {
@@ -19,12 +20,22 @@ def build_repo_map(root: Path | None = None, max_lines: int = 35) -> str:
     base = Path(root).resolve() if root is not None else Path.cwd().resolve()
     entries: list[str] = []
 
-    for path in sorted(base.rglob("*")):
-        if any(part in IGNORE_DIRS for part in path.relative_to(base).parts):
+    git_res = subprocess.run(["git", "ls-files"], cwd=base, capture_output=True, text=True, check=False)
+    if git_res.returncode == 0 and git_res.stdout.strip():
+        candidates = [base / line.strip() for line in sorted(git_res.stdout.splitlines()) if line.strip()]
+    else:
+        candidates = sorted(base.rglob("*"))
+
+    for path in candidates:
+        try:
+            rel_path = path.relative_to(base)
+        except ValueError:
+            continue
+        if any(part in IGNORE_DIRS for part in rel_path.parts):
             continue
         if not path.is_file():
             continue
-        rel = path.relative_to(base).as_posix()
+        rel = rel_path.as_posix()
         try:
             line_count = sum(1 for _ in path.open("r", encoding="utf-8", errors="ignore"))
         except OSError:
