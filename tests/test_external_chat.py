@@ -26,7 +26,7 @@ def test_repo_map_excludes_ignored_dirs(tmp_path: Path) -> None:
 def test_handoff_enforces_line_cap_and_embeds_rules(tmp_path: Path) -> None:
     for i in range(80):
         (tmp_path / f"file_{i:02d}.py").write_text("x = 1\n", encoding="utf-8")
-    (tmp_path / "PLAN.md").write_text("- Finish task\n", encoding="utf-8")
+    (tmp_path / "PLAN.md").write_text("- [ ] Finish task\n", encoding="utf-8")
     handoff = build_handoff(tmp_path)
     assert len(handoff.splitlines()) <= MAX_HANDOFF_LINES
     assert "User-Driven Direction" in handoff
