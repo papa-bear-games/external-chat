@@ -225,3 +225,4 @@
 - 2026-12-24 22:26 [external-chat]: [PATCH-03] Add unit tests for ai_gate.py and gate.bat
 - 2026-12-24 22:28 [external-chat]: [PATCH-04] Document strict gate JSON workflow in EXTERNAL_CHAT_MEMORY.md and README.md
 - 2026-12-24 22:39 [external-chat]: [PATCH-05] Upgrade gate to detached single-instance split GUI with Copy Handoff and Paste
+- 2026-12-24 22:42 [external-chat]: [PATCH-06] Fix tk.Frame tuple pady TclError on GUI startup

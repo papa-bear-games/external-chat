@@ -221,8 +221,8 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     tk.Label(hdr, text=f"  |  {repo_root}", fg="#9fb3c8", bg="#1f242d", font=("Consolas", 9)).pack(side="left")
     tk.Button(hdr, text="Copy Handoff", command=lambda: do_handoff(), bg="#2563eb", fg="white", font=("Segoe UI", 9, "bold"), padx=10, pady=2).pack(side="right")
 
-    in_bar = tk.Frame(root, padx=12, pady=(8, 2))
-    in_bar.pack(fill="x")
+    in_bar = tk.Frame(root, padx=12)
+    in_bar.pack(fill="x", pady=(8, 2))
     tk.Label(in_bar, text="1. JSON Input ('slice' or 'patch'):", font=("Segoe UI", 9, "bold")).pack(side="left")
     tk.Button(in_bar, text="Clear Input", command=lambda: in_box.delete("1.0", "end"), padx=8).pack(side="right")
     tk.Button(in_bar, text="Paste from Clipboard", command=lambda: paste_clip(), padx=8).pack(side="right", padx=(0, 6))
@@ -250,8 +250,8 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     status_lbl.pack(side="left", fill="x", expand=True)
     tk.Button(act_row, text="Execute & Copy Result (Ctrl+Enter)", command=lambda: do_exec(), bg="#1b7f3b", fg="white", font=("Segoe UI", 9, "bold"), padx=12, pady=4).pack(side="right")
 
-    out_bar = tk.Frame(root, padx=12, pady=(6, 2))
-    out_bar.pack(fill="x")
+    out_bar = tk.Frame(root, padx=12)
+    out_bar.pack(fill="x", pady=(6, 2))
     tk.Label(out_bar, text="2. Last Output (Auto-copied to clipboard):", font=("Segoe UI", 9, "bold")).pack(side="left")
     tk.Button(out_bar, text="Re-copy Output", command=lambda: recopy(), padx=8).pack(side="right")
 
