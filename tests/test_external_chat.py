@@ -48,3 +48,52 @@ def test_apply_patch_script_exists_and_enforces_lock():
     ps1 = Path("apply_patch.ps1").read_text(encoding="utf-8")
     assert "-AllowWorkflowEdit" in ps1
     assert "session_log.md" in ps1
+
+
+def test_gate_rejects_invalid_json_and_unsafe_paths(tmp_path: Path) -> None:
+    import json
+
+    from external_chat.ai_gate import execute_gate
+
+    ok, out = execute_gate("{bad json", root=tmp_path, run_commit=False)
+    assert not ok and json.loads(out)["status"] == "REJECTED"
+
+    for bad_path in ("../outside.py", ".git/config", ".env", "C:/Windows/win.ini"):
+        payload = json.dumps({"action": "slice", "files": [bad_path]})
+        ok, out = execute_gate(payload, root=tmp_path, run_commit=False)
+        assert not ok and json.loads(out)["status"] == "REJECTED"
+
+
+def test_gate_executes_slice_and_atomic_patch(tmp_path: Path, monkeypatch) -> None:
+    import json
+
+    from external_chat import ai_gate
+
+    target = tmp_path / "app.py"
+    target.write_text("x = 1\ny = 2\n", encoding="utf-8")
+
+    ok, sliced = ai_gate.execute_gate(json.dumps({"action": "slice", "files": ["app.py"]}), root=tmp_path, run_commit=False)
+    assert ok and "### app.py (2L)" in sliced and "   1 | x = 1" in sliced
+
+    # Failed match rolls back all edits atomically
+    bad_patch = json.dumps({
+        "action": "patch",
+        "message": "Update app",
+        "edits": [
+            {"file": "app.py", "old": "x = 1", "new": "x = 10"},
+            {"file": "app.py", "old": "NONEXISTENT", "new": "z = 3"},
+        ],
+    })
+    ok, err = ai_gate.execute_gate(bad_patch, root=tmp_path, run_commit=False)
+    assert not ok and "REJECTED" in err
+    assert target.read_text(encoding="utf-8") == "x = 1\ny = 2\n"
+
+    # Valid patch applies edits and invokes apply_patch
+    commits: list[tuple[Path, str]] = []
+    monkeypatch.setattr(ai_gate, "_run_apply_patch", lambda r, m, wf: (commits.append((r, m)) or True, "OK"))
+    good_patch = json.dumps({"action": "patch", "message": "Bump x", "edits": [{"file": "app.py", "old": "x = 1", "new": "x = 42"}]})
+    ok, res = ai_gate.execute_gate(good_patch, root=tmp_path, run_commit=True)
+    assert ok and json.loads(res)["status"] == "APPLIED"
+    assert target.read_text(encoding="utf-8") == "x = 42\ny = 2\n"
+    assert commits == [(tmp_path.resolve(), "Bump x")]
+    assert "external_chat.ai_gate" in Path("gate.bat").read_text(encoding="utf-8")

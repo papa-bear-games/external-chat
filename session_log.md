@@ -222,3 +222,4 @@
 - 2026-12-24 21:45 [local-ai-harness]: [PATCH-09] Rename test_sprint_queue.py to test_plan_queue.py and update PlanQueue references
 - 2026-12-24 22:25 [external-chat]: [PATCH-01D] Fix ruff lint rules and CURRENT_WORK handoff test
 - 2026-12-24 22:25 [external-chat]: [PATCH-02] Add gate.bat launcher and wire into install.ps1
+- 2026-12-24 22:26 [external-chat]: [PATCH-03] Add unit tests for ai_gate.py and gate.bat
