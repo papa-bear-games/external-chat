@@ -5,7 +5,7 @@ from pathlib import Path
 from external_chat.repo_map import build_repo_map
 from external_chat.sync import MASTER_FILE, sync_memory
 
-MAX_HANDOFF_LINES = 85
+MAX_HANDOFF_LINES = 105
 
 
 def _sh(cmd: list[str], cwd: Path) -> str:
@@ -14,14 +14,12 @@ def _sh(cmd: list[str], cwd: Path) -> str:
 
 
 def _active_goal(root: Path) -> str:
-    plan = root / "PLAN.md"
-    if not plan.is_file():
-        return "- (No PLAN.md found; state active goal)"
-    for line in plan.read_text(encoding="utf-8", errors="ignore").splitlines():
-        s = line.strip()
-        if s.startswith("- [ ]"):
-            return s
-    return "- (All PLAN.md items checked or none listed)"
+    cw = root / ".hitch" / "CURRENT_WORK.md"
+    if cw.is_file():
+        body = cw.read_text(encoding="utf-8", errors="ignore").strip()
+        if body:
+            return body
+    return "- (No active CURRENT_WORK.md; ask user whether to work off PLAN.md, ROADMAP.md, or start a new task)"
 
 
 def build_handoff(root: Path | None = None, max_lines: int = MAX_HANDOFF_LINES) -> str:
