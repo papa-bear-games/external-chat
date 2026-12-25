@@ -231,3 +231,4 @@
 - 2026-12-24 22:49 [external-chat]: [PATCH-08A] Center AI Gate header and input toolbar with larger fonts and placeholder
 - 2026-12-24 22:50 [external-chat]: [PATCH-08B] Add divider bar, Copy Output button, auto-clear stale output, and right-click menus
 - 2026-12-24 22:55 [external-chat]: [PATCH-09] Echo step 'id' in all gate responses and clean up status text
+- 2026-12-24 23:05 [external-chat]: [PATCH-10] Document step 'id' in EXTERNAL_CHAT_MEMORY.md and clean up rejection status text

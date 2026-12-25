@@ -328,7 +328,7 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
             in_box.delete("1.0", "end")
             set_output(out, "OK - Result copied to clipboard! (Input cleared)", "#15803d")
         else:
-            set_output(out, out.splitlines()[0] if "REJECTED" in out else "REJECTED - Error copied!", "#b91c1c")
+            set_output(out, "REJECTED - Error copied to clipboard! (Input kept)", "#b91c1c")
         return "break"
 
     def on_close() -> None:
