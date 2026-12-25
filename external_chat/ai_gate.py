@@ -32,8 +32,12 @@ def copy_to_clipboard(text: str) -> None:
     subprocess.run(["clip.exe"], input=text.encode("utf-16le"), check=False)
 
 
-def format_error(reason: str, details: str = "") -> str:
-    payload: dict[str, Any] = {"status": "REJECTED", "error": reason}
+def format_error(reason: str, details: str = "", step_id: str | None = None) -> str:
+    payload: dict[str, Any] = {}
+    if step_id:
+        payload["id"] = step_id
+    payload["status"] = "REJECTED"
+    payload["error"] = reason
     if details:
         payload["details"] = details
     return json.dumps(payload, indent=2)
@@ -81,17 +85,21 @@ def validate_payload(data: dict[str, Any], root: Path) -> dict[str, Any]:
     action = data.get("action")
     if action not in ("slice", "patch"):
         raise GateError("Field 'action' must be either 'slice' or 'patch'.")
+    step_id = data.get("id")
+    if step_id is not None and (not isinstance(step_id, str) or not step_id.strip()):
+        raise GateError("Field 'id' must be a non-empty string when provided.")
+    clean_id = step_id.strip() if isinstance(step_id, str) else None
     if action == "slice":
-        unknown = set(data.keys()) - {"action", "files", "note"}
+        unknown = set(data.keys()) - {"id", "action", "files", "note"}
         if unknown:
             raise GateError(f"Unknown field(s) for slice action: {sorted(unknown)}")
         files = data.get("files")
         if not isinstance(files, list) or not files:
             raise GateError("Field 'files' must be a non-empty list of relative file paths.")
         validated = [resolve_repo_path(f, root, allow_missing=True).relative_to(root.resolve()).as_posix() for f in files]
-        return {"action": "slice", "files": validated}
+        return {"id": clean_id, "action": "slice", "files": validated}
 
-    unknown = set(data.keys()) - {"action", "message", "edits", "allow_workflow_edit"}
+    unknown = set(data.keys()) - {"id", "action", "message", "edits", "allow_workflow_edit"}
     if unknown:
         raise GateError(f"Unknown field(s) for patch action: {sorted(unknown)}")
     message = data.get("message")
@@ -122,7 +130,7 @@ def validate_payload(data: dict[str, Any], root: Path) -> dict[str, Any]:
             "new": new,
             "create": create,
         })
-    return {"action": "patch", "message": message.strip(), "edits": validated_edits, "allow_workflow_edit": bool(data.get("allow_workflow_edit", False))}
+    return {"id": clean_id, "action": "patch", "message": message.strip(), "edits": validated_edits, "allow_workflow_edit": bool(data.get("allow_workflow_edit", False))}
 
 
 def _run_apply_patch(root: Path, message: str, allow_workflow_edit: bool) -> tuple[bool, str]:
@@ -138,12 +146,17 @@ def _run_apply_patch(root: Path, message: str, allow_workflow_edit: bool) -> tup
 
 def execute_gate(raw_text: str, root: Path | None = None, *, run_commit: bool = True) -> tuple[bool, str]:
     base = Path(root).resolve() if root is not None else Path.cwd().resolve()
+    step_id: str | None = None
     try:
-        spec = validate_payload(extract_json_object(raw_text), base)
+        raw_obj = extract_json_object(raw_text)
+        if isinstance(raw_obj.get("id"), str) and raw_obj["id"].strip():
+            step_id = raw_obj["id"].strip()
+        spec = validate_payload(raw_obj, base)
     except GateError as exc:
-        return False, format_error(str(exc))
+        return False, format_error(str(exc), step_id=step_id)
     if spec["action"] == "slice":
-        return True, build_slice(spec["files"], root=base)
+        sliced = build_slice(spec["files"], root=base)
+        return True, (f"### [{step_id}]\n{sliced}" if step_id else sliced)
 
     snapshots: dict[Path, str | None] = {}
     try:
@@ -162,15 +175,19 @@ def execute_gate(raw_text: str, root: Path | None = None, *, run_commit: bool = 
     except GateError as exc:
         for path, prev in snapshots.items():
             path.unlink() if prev is None and path.exists() else (path.write_text(prev, encoding="utf-8") if prev is not None else None)
-        return False, format_error(str(exc))
+        return False, format_error(str(exc), step_id=step_id)
 
     if run_commit:
         ok, out = _run_apply_patch(base, spec["message"], spec["allow_workflow_edit"])
         if not ok:
             for path, prev in snapshots.items():
                 path.unlink() if prev is None and path.exists() else (path.write_text(prev, encoding="utf-8") if prev is not None else None)
-            return False, format_error("apply_patch failed (changes rolled back)", out)
-    return True, json.dumps({"status": "APPLIED", "message": spec["message"], "files": [o["file"] for o in spec["edits"]]}, indent=2)
+            return False, format_error("apply_patch failed (changes rolled back)", out, step_id=step_id)
+    receipt: dict[str, Any] = {}
+    if step_id:
+        receipt["id"] = step_id
+    receipt.update({"status": "APPLIED", "message": spec["message"], "files": [o["file"] for o in spec["edits"]]})
+    return True, json.dumps(receipt, indent=2)
 
 
 def _pid_alive(pid: int) -> bool:
@@ -211,7 +228,7 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
 
     last_out: dict[str, str] = {"text": ""}
     root = tk.Tk()
-    root.title(f"AI Gate ? {repo_root.name} ? {repo_root}")
+    root.title(f"AI Gate - {repo_root.name} - {repo_root}")
     root.geometry("860x640")
     root.minsize(640, 460)
 
@@ -303,15 +320,15 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
 
     def do_handoff() -> None:
         dest = write_and_copy_handoff(repo_root)
-        set_output(dest.read_text(encoding="utf-8"), "HANDOFF COPIED ? paste into chat!", "#1d4ed8")
+        set_output(dest.read_text(encoding="utf-8"), "HANDOFF COPIED - paste into chat!", "#1d4ed8")
 
     def do_exec(_e: object = None) -> str:
         ok, out = execute_gate(in_box.get("1.0", "end-1c"), root=repo_root, run_commit=run_commit)
         if ok:
             in_box.delete("1.0", "end")
-            set_output(out, "OK ? Result copied to clipboard! (Input cleared)", "#15803d")
+            set_output(out, "OK - Result copied to clipboard! (Input cleared)", "#15803d")
         else:
-            set_output(out, "REJECTED ? Error copied to clipboard! (Input kept)", "#b91c1c")
+            set_output(out, out.splitlines()[0] if "REJECTED" in out else "REJECTED - Error copied!", "#b91c1c")
         return "break"
 
     def on_close() -> None:
