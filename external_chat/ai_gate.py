@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
+from external_chat.handoff import write_and_copy_handoff
 from external_chat.slice import build_slice
 
 WORKFLOW_DIR = Path(__file__).resolve().parent.parent
@@ -169,28 +173,133 @@ def execute_gate(raw_text: str, root: Path | None = None, *, run_commit: bool = 
     return True, json.dumps({"status": "APPLIED", "message": spec["message"], "files": [o["file"] for o in spec["edits"]]}, indent=2)
 
 
-def prompt_gui_box(repo_name: str) -> str | None:
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        res = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, check=False)
+        return str(pid) in res.stdout
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def acquire_repo_lock(repo_root: Path) -> Path | None:
+    digest = hashlib.sha256(str(repo_root.resolve()).lower().encode("utf-8")).hexdigest()[:16]
+    lock_file = Path(tempfile.gettempdir()) / f"external_chat_gate_{digest}.lock"
+    if lock_file.exists():
+        raw = lock_file.read_text(encoding="utf-8", errors="ignore").strip()
+        if raw.isdigit() and _pid_alive(int(raw)):
+            return None
+    lock_file.write_text(str(os.getpid()), encoding="utf-8")
+    return lock_file
+
+
+def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     import tkinter as tk
-    from tkinter import scrolledtext
-    submitted: dict[str, str | None] = {"text": None}
+    from tkinter import messagebox, scrolledtext
+
+    lock_file = acquire_repo_lock(repo_root)
+    if lock_file is None:
+        warn = tk.Tk()
+        warn.withdraw()
+        messagebox.showinfo("AI Gate Already Open", f"An AI Gate window is already open for:\n{repo_root}")
+        warn.destroy()
+        return 0
+
+    last_out: dict[str, str] = {"text": ""}
     root = tk.Tk()
-    root.title(f"AI Gate - {repo_name}")
-    root.geometry("760x500")
-    tk.Label(root, text=f"Repo: {repo_name} | Paste strict JSON ('slice' or 'patch') and press Ctrl+Enter:", anchor="w", padx=10, pady=8).pack(fill="x")
-    box = scrolledtext.ScrolledText(root, wrap="none", font=("Consolas", 10), undo=True)
-    box.pack(fill="both", expand=True, padx=10, pady=(0, 8))
-    box.focus_set()
-    row = tk.Frame(root, padx=10, pady=8)
-    row.pack(fill="x")
-    def submit(_e: object = None) -> str:
-        submitted["text"] = box.get("1.0", "end-1c")
-        root.destroy()
+    root.title(f"AI Gate ? {repo_root.name} ? {repo_root}")
+    root.geometry("860x640")
+    root.minsize(640, 460)
+
+    hdr = tk.Frame(root, bg="#1f242d", padx=12, pady=8)
+    hdr.pack(fill="x")
+    tk.Label(hdr, text=f"REPO: {repo_root.name}", fg="#ffffff", bg="#1f242d", font=("Segoe UI", 10, "bold")).pack(side="left")
+    tk.Label(hdr, text=f"  |  {repo_root}", fg="#9fb3c8", bg="#1f242d", font=("Consolas", 9)).pack(side="left")
+    tk.Button(hdr, text="Copy Handoff", command=lambda: do_handoff(), bg="#2563eb", fg="white", font=("Segoe UI", 9, "bold"), padx=10, pady=2).pack(side="right")
+
+    in_bar = tk.Frame(root, padx=12, pady=(8, 2))
+    in_bar.pack(fill="x")
+    tk.Label(in_bar, text="1. JSON Input ('slice' or 'patch'):", font=("Segoe UI", 9, "bold")).pack(side="left")
+    tk.Button(in_bar, text="Clear Input", command=lambda: in_box.delete("1.0", "end"), padx=8).pack(side="right")
+    tk.Button(in_bar, text="Paste from Clipboard", command=lambda: paste_clip(), padx=8).pack(side="right", padx=(0, 6))
+
+    in_box = scrolledtext.ScrolledText(root, height=11, wrap="none", font=("Consolas", 10), undo=True)
+    in_box.pack(fill="both", expand=True, padx=12, pady=(0, 6))
+    in_box.focus_set()
+
+    def paste_clip(_e: object = None) -> str:
+        try:
+            clip = root.clipboard_get()
+            in_box.delete("1.0", "end")
+            in_box.insert("1.0", clip)
+        except tk.TclError:
+            pass
         return "break"
-    tk.Button(row, text="Execute & Copy Result (Ctrl+Enter)", command=submit, bg="#1b7f3b", fg="white", padx=12, pady=4).pack(side="right")
-    tk.Button(row, text="Cancel", command=root.destroy, padx=10, pady=4).pack(side="right", padx=(0, 8))
-    root.bind("<Control-Return>", submit)
-    root.mainloop()
-    return submitted["text"]
+
+    in_box.bind("<Control-v>", paste_clip)
+    in_box.bind("<Control-V>", paste_clip)
+
+    act_row = tk.Frame(root, padx=12, pady=4)
+    act_row.pack(fill="x")
+    status_var = tk.StringVar(value="Ready ? click 'Copy Handoff' or paste JSON above.")
+    status_lbl = tk.Label(act_row, textvariable=status_var, anchor="w", fg="#1f2937", font=("Segoe UI", 9, "bold"))
+    status_lbl.pack(side="left", fill="x", expand=True)
+    tk.Button(act_row, text="Execute & Copy Result (Ctrl+Enter)", command=lambda: do_exec(), bg="#1b7f3b", fg="white", font=("Segoe UI", 9, "bold"), padx=12, pady=4).pack(side="right")
+
+    out_bar = tk.Frame(root, padx=12, pady=(6, 2))
+    out_bar.pack(fill="x")
+    tk.Label(out_bar, text="2. Last Output (Auto-copied to clipboard):", font=("Segoe UI", 9, "bold")).pack(side="left")
+    tk.Button(out_bar, text="Re-copy Output", command=lambda: recopy(), padx=8).pack(side="right")
+
+    out_box = scrolledtext.ScrolledText(root, height=12, wrap="none", font=("Consolas", 9), state="disabled", bg="#f8fafc")
+    out_box.pack(fill="both", expand=True, padx=12, pady=(0, 10))
+
+    def set_output(text: str, msg: str, color: str) -> None:
+        last_out["text"] = text
+        copy_to_clipboard(text)
+        status_var.set(msg)
+        status_lbl.config(fg=color)
+        out_box.config(state="normal")
+        out_box.delete("1.0", "end")
+        out_box.insert("1.0", text)
+        out_box.config(state="disabled")
+
+    def recopy() -> None:
+        if last_out["text"]:
+            copy_to_clipboard(last_out["text"])
+            status_var.set("Re-copied last output to clipboard!")
+            status_lbl.config(fg="#1d4ed8")
+
+    def do_handoff() -> None:
+        dest = write_and_copy_handoff(repo_root)
+        set_output(dest.read_text(encoding="utf-8"), "HANDOFF COPIED ? paste into chat!", "#1d4ed8")
+
+    def do_exec(_e: object = None) -> str:
+        ok, out = execute_gate(in_box.get("1.0", "end-1c"), root=repo_root, run_commit=run_commit)
+        if ok:
+            in_box.delete("1.0", "end")
+            set_output(out, "OK ? Result copied to clipboard! (Input cleared)", "#15803d")
+        else:
+            set_output(out, "REJECTED ? Error copied to clipboard! (Input kept)", "#b91c1c")
+        return "break"
+
+    def on_close() -> None:
+        if lock_file.exists():
+            lock_file.unlink()
+        root.destroy()
+
+    root.bind("<Control-Return>", do_exec)
+    root.protocol("WM_DELETE_WINDOW", on_close)
+    try:
+        root.mainloop()
+    finally:
+        if lock_file.exists():
+            lock_file.unlink()
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,9 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-commit", action="store_true")
     args = p.parse_args(argv)
     repo_root = Path.cwd().resolve()
-    raw = args.json_text if args.json_text is not None else (sys.stdin.read() if args.stdin else prompt_gui_box(repo_root.name))
-    if raw is None:
-        return 0
+    if args.json_text is None and not args.stdin:
+        return run_gui_app(repo_root, run_commit=not args.no_commit)
+    raw = args.json_text if args.json_text is not None else sys.stdin.read()
     ok, out = execute_gate(raw, root=repo_root, run_commit=not args.no_commit)
     copy_to_clipboard(out)
     print("GATE OK - copied to clipboard!" if ok else "GATE REJECTED - error copied to clipboard!", file=sys.stdout if ok else sys.stderr)

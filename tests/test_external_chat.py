@@ -97,3 +97,25 @@ def test_gate_executes_slice_and_atomic_patch(tmp_path: Path, monkeypatch) -> No
     assert target.read_text(encoding="utf-8") == "x = 42\ny = 2\n"
     assert commits == [(tmp_path.resolve(), "Bump x")]
     assert "external_chat.ai_gate" in Path("gate.bat").read_text(encoding="utf-8")
+
+
+def test_gate_single_instance_per_repo_lock(tmp_path: Path) -> None:
+    from external_chat.ai_gate import acquire_repo_lock
+
+    repo_a = tmp_path / "repo_a"
+    repo_b = tmp_path / "repo_b"
+    repo_a.mkdir()
+    repo_b.mkdir()
+
+    lock_a1 = acquire_repo_lock(repo_a)
+    assert lock_a1 is not None and lock_a1.exists()
+    assert acquire_repo_lock(repo_a) is None
+
+    lock_b = acquire_repo_lock(repo_b)
+    assert lock_b is not None and lock_b.exists()
+
+    lock_a1.unlink()
+    lock_b.unlink()
+    lock_a2 = acquire_repo_lock(repo_a)
+    assert lock_a2 is not None
+    lock_a2.unlink()
