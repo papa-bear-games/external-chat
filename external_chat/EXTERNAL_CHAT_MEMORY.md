@@ -7,8 +7,8 @@
 - **PowerShell Format:** Place one bold step header (`**[STEP-XX]**` or `**[PATCH-XX]**`) directly above a standalone ```powershell block starting with `Clear-Host` (staying in the active repo working directory), include a trailing blank line so paste auto-runs, and end `slice` commands with `Write-Host "[STEP-XX] Copied to clipboard. Press Ctrl+V in chat." -ForegroundColor Red` (and patches with `# [PATCH-XX]`, `@' ... '@ | python -`, `apply_patch "[PATCH-XX] <summary>"`, and `Write-Host "[PATCH-XX] DONE" -ForegroundColor Green`).
 - **Repo-Agnostic:** Never hardcode project names or paths; work dynamically in whatever repository directory `handoff` was run from.
 
-## 4-Step Patch Workflow
+## 4-Step Gate Workflow (`gate`)
 1. **Handoff:** User runs `handoff` in any repo and pastes the snapshot here with their goal.
-2. **Slice:** Assistant requests exact target files from `REPO_MAP`; user runs `slice <file1> <file2>` to copy live contents.
-3. **Patch:** Assistant outputs a single atomic PowerShell patch using verified exact strings.
-4. **Verify:** User executes the patch, confirms `[PATCH-XX] DONE`, and advances to the next step.
+2. **Slice (`"action": "slice"`):** Output a single ```json block (`{"action": "slice", "files": ["path/a.py"]}`); user runs `gate`, pastes it, and pastes back the copied slice.
+3. **Patch (`"action": "patch"`):** Output one atomic ```json block (`{"action": "patch", "message": "[PATCH-XX] <summary>", "edits": [{"file": "path/a.py", "old": "<exact>", "new": "<updated>"}]}`) using verified live strings (add `"create": true` for new files; `"allow_workflow_edit": true` only inside `external-chat`).
+4. **Verify:** User pastes the JSON into `gate` (`Ctrl+Enter`), which validates boundaries, applies edits, runs `apply_patch`, and copies the result/error back to clipboard.

@@ -1,12 +1,12 @@
 # External Chat Package (`external_chat/`)
 
-A portable, self-contained workflow helper that keeps external AI chat assistants synchronized with your active local repository while enforcing strict zero-guessing and atomic 1-step patches.
+A standalone, repo-agnostic workflow toolset (`handoff`, `slice`, `gate`, `apply_patch`) that keeps external AI chats synchronized with your local repository while enforcing strict JSON gatekeeping, zero-guessing, and atomic commits.
 
 ## Global Setup
-Run `.\install.ps1` once inside `local-ai-harness`. It places `hitch`, `ai`, `handoff`, and `slice` on your Windows User `PATH` so you can run them from any project folder.
+Run `.\install.ps1` once inside `external-chat`. It generates `handoff.bat`, `slice.bat`, `gate.bat`, and `apply_patch.bat` and adds this directory to your Windows User `PATH`.
 
-## The 4-Step Workflow
-1. **Handoff (`handoff`):** Run `handoff` in any active project directory. It syncs `EXTERNAL_CHAT_MEMORY.md` to `~/.hitch/`, builds a compact (`<= 65` line) snapshot (`HANDOFF.md`) with your Git status, last 5 commits, active goal, and `REPO_MAP`, and copies it to your clipboard. Paste it into your external chat.
-2. **Slice (`slice <file1> <file2>`):** When the assistant asks to inspect target files before editing, run `slice path/to/file1 path/to/file2` to copy exact line-numbered live file contents to your clipboard and paste them back.
-3. **Patch (`[PATCH-XX]`):** The assistant outputs a single, self-contained PowerShell patch verified against your exact live lines.
-4. **Verify:** Run the PowerShell block, confirm `[PATCH-XX] DONE`, and advance to the next step.
+## The 4-Step Gate Workflow
+1. **Handoff (`handoff`):** Syncs `EXTERNAL_CHAT_MEMORY.md` to `~/.external_chat/`, writes `HANDOFF.md` (`<= 105` lines with Git status, last 5 commits, `.hitch/CURRENT_WORK.md`, and `REPO_MAP`), and copies it to clipboard.
+2. **Slice (`gate` + `"action": "slice"`):** Paste the AI's slice JSON into `gate` (`Ctrl+Enter`) to copy line-numbered live file contents to clipboard.
+3. **Patch (`gate` + `"action": "patch"`):** Paste the AI's patch JSON into `gate`; it validates repo boundaries, applies exact string replacements atomically (with rollback on error), runs `apply_patch`, and copies the result to clipboard.
+4. **Verify:** Paste the clipboard confirmation (or rejection error) back into chat and advance to the next step.

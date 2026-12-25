@@ -12,7 +12,7 @@ def test_sync_memory_copies_master_rules(tmp_path: Path) -> None:
     assert synced.is_file()
     text = synced.read_text(encoding="utf-8")
     assert "User-Driven Direction" in text
-    assert "4-Step Patch Workflow" in text
+    assert "4-Step Gate Workflow" in text
 
 def test_repo_map_excludes_ignored_dirs(tmp_path: Path) -> None:
     (tmp_path / ".git").mkdir()
