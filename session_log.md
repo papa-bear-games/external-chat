@@ -227,3 +227,4 @@
 - 2026-12-24 22:39 [external-chat]: [PATCH-05] Upgrade gate to detached single-instance split GUI with Copy Handoff and Paste
 - 2026-12-24 22:42 [external-chat]: [PATCH-06] Fix tk.Frame tuple pady TclError on GUI startup
 - 2026-12-24 22:43 [external-chat]: [PATCH-07] Clear completed .hitch/CURRENT_WORK.md checklist
+- 2026-12-24 22:43 [external-chat]: [PATCH-07] Add right-click context menu (Paste/Copy/Clear) to gate input box and remove completed CURRENT_WORK.md
