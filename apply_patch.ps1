@@ -21,6 +21,7 @@ if ((Test-Path (Join-Path $callerDir "pyproject.toml")) -or (Test-Path (Join-Pat
     $out = $(ruff check --fix . 2>&1; python -m pytest -q --ignore-glob="tests/test_step_*.py" 2>&1) | Out-String
     if ($LASTEXITCODE -ne 0) {
         $out | Set-Clipboard
+        Write-Output $out
         Write-Host "FAILED - error copied to clipboard! Just press Ctrl+V." -ForegroundColor Red
         exit 1
     }

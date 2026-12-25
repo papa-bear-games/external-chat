@@ -240,3 +240,4 @@
 - 2026-12-24 23:35 [local-ai-harness]: [PATCH-15] Implement E2ECheckpointMonitor in core/e2e_monitor.py (Step 1 of E2E_VERIFICATION_PLAN.md)
 - 2026-12-24 23:44 [local-ai-harness]: [PATCH-16] Preserve Ready tickets when loading paused workspace
 - 2026-12-24 23:59 [external-chat]: [PATCH-01] Record gate error-output fix in CURRENT_WORK.md for thread handoff
+- 2026-12-25 00:04 [external-chat]: [PATCH-01] Emit full ruff/pytest output on failure in apply_patch.ps1 so gate includes traceback in JSON details

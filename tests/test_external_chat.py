@@ -48,6 +48,7 @@ def test_apply_patch_script_exists_and_enforces_lock():
     ps1 = Path("apply_patch.ps1").read_text(encoding="utf-8")
     assert "-AllowWorkflowEdit" in ps1
     assert "session_log.md" in ps1
+    assert "Write-Output $out" in ps1
 
 
 def test_gate_rejects_invalid_json_and_unsafe_paths(tmp_path: Path) -> None:
