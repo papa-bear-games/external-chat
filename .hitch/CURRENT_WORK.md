@@ -1,0 +1,1 @@
+- [ ] Update `gate` so when `apply_patch` fails (`pytest` or `ruff`), `gate` captures and returns the full failure traceback directly inside `"details"` in its JSON response instead of `"FAILED - error copied to clipboard! Just press Ctrl+V."` (and avoid clobbering the error when copying output)

@@ -232,3 +232,11 @@
 - 2026-12-24 22:50 [external-chat]: [PATCH-08B] Add divider bar, Copy Output button, auto-clear stale output, and right-click menus
 - 2026-12-24 22:55 [external-chat]: [PATCH-09] Echo step 'id' in all gate responses and clean up status text
 - 2026-12-24 23:05 [external-chat]: [PATCH-10] Document step 'id' in EXTERNAL_CHAT_MEMORY.md and clean up rejection status text
+- 2026-12-24 23:17 [local-ai-harness]: [PATCH-10] Add /reset-repo slash command and test-repo reset helper
+- 2026-12-24 23:25 [local-ai-harness]: [PATCH-11] Seed Ready tickets on Plan approval and keep Done tickets until archived
+- 2026-12-24 23:26 [local-ai-harness]: [PATCH-12] Align Ready/Active/Testing/Done tab counters with Plan (N) and add seed test
+- 2026-12-24 23:28 [local-ai-harness]: [PATCH-13] Mark /reset-repo and Plan lifecycle items completed in CURRENT_WORK.md
+- 2026-12-24 23:32 [local-ai-harness]: [PATCH-14] Save E2E Verification Plan blueprint and track in CURRENT_WORK.md
+- 2026-12-24 23:35 [local-ai-harness]: [PATCH-15] Implement E2ECheckpointMonitor in core/e2e_monitor.py (Step 1 of E2E_VERIFICATION_PLAN.md)
+- 2026-12-24 23:44 [local-ai-harness]: [PATCH-16] Preserve Ready tickets when loading paused workspace
+- 2026-12-24 23:59 [external-chat]: [PATCH-01] Record gate error-output fix in CURRENT_WORK.md for thread handoff
