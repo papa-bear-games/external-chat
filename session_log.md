@@ -208,3 +208,4 @@
 - 2026-12-24 15:54 [local-ai-harness]: [PATCH-103] Check off session banner persistence in ENGINE_BACKLOG.md
 - 2026-12-24 18:20 [local-ai-harness]: [PATCH-107] Extract external_chat to standalone external-chat repo and wire /handoff
 - 2026-12-24 19:11 [local-ai-harness]: Apply patch
+- 2026-12-24 19:18 [external-chat]: [PATCH-04] Add apply_patch verification test to external-chat

@@ -1,9 +1,11 @@
 """Deterministic tests for standalone external_chat CLI."""
 from pathlib import Path
+
 from external_chat.handoff import MAX_HANDOFF_LINES, build_handoff
 from external_chat.repo_map import build_repo_map
 from external_chat.slice import build_slice
 from external_chat.sync import sync_memory
+
 
 def test_sync_memory_copies_master_rules(tmp_path: Path) -> None:
     synced = sync_memory(target_dir=tmp_path)
@@ -39,3 +41,9 @@ def test_slice_formats_existing_and_missing_files(tmp_path: Path) -> None:
     assert "### demo.py (2L)" in out
     assert "   1 | a = 1" in out
     assert "### missing.py\n(File not found)" in out
+
+
+def test_apply_patch_script_exists_and_enforces_lock():
+    ps1 = open("apply_patch.ps1", encoding="utf-8").read()
+    assert "-AllowWorkflowEdit" in ps1
+    assert "session_log.md" in ps1
