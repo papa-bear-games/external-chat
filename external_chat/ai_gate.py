@@ -237,40 +237,53 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     in_box.insert("1.0", "This is where the JSON input goes...")
     in_box.bind("<FocusIn>", lambda _e: in_box.delete("1.0", "end") if in_box.get("1.0", "end-1c") == "This is where the JSON input goes..." else None)
 
+    def clear_stale(_e: object = None) -> None:
+        if last_out["text"]:
+            last_out["text"] = ""
+            status_var.set("Ready to execute.")
+            status_lbl.config(fg="#374151")
+            out_box.config(state="normal")
+            out_box.delete("1.0", "end")
+            out_box.insert("1.0", "This is where the output appears...")
+            out_box.config(state="disabled")
+
     def paste_clip(_e: object = None) -> str:
         try:
             clip = root.clipboard_get()
             in_box.delete("1.0", "end")
             in_box.insert("1.0", clip)
+            clear_stale()
         except tk.TclError:
             pass
         return "break"
 
+    in_box.bind("<Key>", clear_stale)
     in_box.bind("<Control-v>", paste_clip)
     in_box.bind("<Control-V>", paste_clip)
 
-    in_menu = tk.Menu(root, tearoff=0)
+    in_menu = tk.Menu(root, tearoff=0, font=("Segoe UI", 10))
     in_menu.add_command(label="Paste", command=paste_clip)
     in_menu.add_command(label="Copy", command=lambda: in_box.event_generate("<<Copy>>"))
-    in_menu.add_command(label="Select All", command=lambda: (in_box.tag_add("sel", "1.0", "end"), "break"))
-    in_menu.add_separator()
     in_menu.add_command(label="Clear", command=lambda: in_box.delete("1.0", "end"))
     in_box.bind("<Button-3>", lambda e: in_menu.tk_popup(e.x_root, e.y_root))
 
-    act_row = tk.Frame(root, padx=12, pady=4)
-    act_row.pack(fill="x")
-    status_var = tk.StringVar(value="Ready ? click 'Copy Handoff' or paste JSON above.")
-    status_lbl = tk.Label(act_row, textvariable=status_var, anchor="w", fg="#1f2937", font=("Segoe UI", 9, "bold"))
-    status_lbl.pack(side="left", fill="x", expand=True)
-    tk.Button(act_row, text="Execute & Copy Result (Ctrl+Enter)", command=lambda: do_exec(), bg="#1b7f3b", fg="white", font=("Segoe UI", 9, "bold"), padx=12, pady=4).pack(side="right")
+    tk.Frame(root, height=4, bg="#334155").pack(fill="x", padx=14, pady=4)
 
-    out_bar = tk.Frame(root, padx=12)
-    out_bar.pack(fill="x", pady=(6, 2))
-    tk.Label(out_bar, text="2. Last Output (Auto-copied to clipboard):", font=("Segoe UI", 9, "bold")).pack(side="left")
-    tk.Button(out_bar, text="Re-copy Output", command=lambda: recopy(), padx=8).pack(side="right")
+    status_var = tk.StringVar(value="Ready - click 'Create & Copy Handoff' or paste JSON above.")
+    status_lbl = tk.Label(root, textvariable=status_var, anchor="center", fg="#1f2937", font=("Segoe UI", 11, "bold"))
+    status_lbl.pack(fill="x", padx=14)
 
-    out_box = scrolledtext.ScrolledText(root, height=12, wrap="none", font=("Consolas", 9), state="disabled", bg="#f8fafc")
-    out_box.pack(fill="both", expand=True, padx=12, pady=(0, 10))
+    out_bar = tk.Frame(root, padx=14)
+    out_bar.pack(fill="x", pady=4)
+    out_c = tk.Frame(out_bar)
+    out_c.pack(anchor="center")
+    tk.Label(out_c, text="2. Output: ", font=("Segoe UI", 11, "bold")).pack(side="left")
+    tk.Button(out_c, text="Copy Output", command=lambda: copy_out(), font=("Segoe UI", 11, "bold"), padx=14, pady=4).pack(side="left", padx=4)
+
+    out_box = scrolledtext.ScrolledText(root, height=12, wrap="none", font=("Consolas", 12), bg="#f8fafc")
+    out_box.pack(fill="both", expand=True, padx=14, pady=(0, 12))
+    out_box.insert("1.0", "This is where the output appears...")
+    out_box.config(state="disabled")
 
     def set_output(text: str, msg: str, color: str) -> None:
         last_out["text"] = text
@@ -282,10 +295,10 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
         out_box.insert("1.0", text)
         out_box.config(state="disabled")
 
-    def recopy() -> None:
+    def copy_out() -> None:
         if last_out["text"]:
             copy_to_clipboard(last_out["text"])
-            status_var.set("Re-copied last output to clipboard!")
+            status_var.set("Output copied to clipboard!")
             status_lbl.config(fg="#1d4ed8")
 
     def do_handoff() -> None:
