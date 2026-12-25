@@ -243,6 +243,14 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     in_box.bind("<Control-v>", paste_clip)
     in_box.bind("<Control-V>", paste_clip)
 
+    in_menu = tk.Menu(root, tearoff=0)
+    in_menu.add_command(label="Paste", command=paste_clip)
+    in_menu.add_command(label="Copy", command=lambda: in_box.event_generate("<<Copy>>"))
+    in_menu.add_command(label="Select All", command=lambda: (in_box.tag_add("sel", "1.0", "end"), "break"))
+    in_menu.add_separator()
+    in_menu.add_command(label="Clear", command=lambda: in_box.delete("1.0", "end"))
+    in_box.bind("<Button-3>", lambda e: in_menu.tk_popup(e.x_root, e.y_root))
+
     act_row = tk.Frame(root, padx=12, pady=4)
     act_row.pack(fill="x")
     status_var = tk.StringVar(value="Ready ? click 'Copy Handoff' or paste JSON above.")
