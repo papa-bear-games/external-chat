@@ -72,7 +72,7 @@ def write_and_copy_handoff(root: Path | None = None) -> Path:
         r.clipboard_append(text)
         r.update()
         r.destroy()
-    except Exception:
+    except (ImportError, RuntimeError, OSError):
         subprocess.run(["clip.exe"], input=text.encode("utf-8"), stdin=subprocess.DEVNULL, check=False)
     return out
 

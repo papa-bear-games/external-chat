@@ -209,3 +209,15 @@
 - 2026-12-24 18:20 [local-ai-harness]: [PATCH-107] Extract external_chat to standalone external-chat repo and wire /handoff
 - 2026-12-24 19:11 [local-ai-harness]: Apply patch
 - 2026-12-24 19:18 [external-chat]: [PATCH-04] Add apply_patch verification test to external-chat
+- 2026-12-24 19:19 [local-ai-harness]: [PATCH-04] Remove extracted apply_patch file check from harness tests
+- 2026-12-24 19:35 [local-ai-harness]: [PATCH-01] Ensure install.ps1 persists harness directory on User and session PATH
+- 2026-12-24 19:36 [local-ai-harness]: [PATCH-01] Ensure install.ps1 persists harness directory on User and session PATH
+- 2026-12-24 19:55 [local-ai-harness]: [PATCH-01] Fix open_steps dict indexing in DesktopBridge startup
+- 2026-12-24 19:56 [local-ai-harness]: [PATCH-02] Avoid duplicate LLM call when deterministic build stops on error
+- 2026-12-24 19:58 [local-ai-harness]: [PATCH-03] Respect selected endpoint_id and profile api_key in HitchEngine
+- 2026-12-24 19:59 [local-ai-harness]: [PATCH-04] Expose all models.json profiles in Desktop Settings snapshot
+- 2026-12-24 20:05 [local-ai-harness]: [PATCH-06] Guard missing active_endpoint in tests and keep LLM backend prefix
+- 2026-12-24 21:41 [local-ai-harness]: [PATCH-07] Replace all user-facing Sprint labels and headers with Plan
+- 2026-12-24 21:42 [local-ai-harness]: [PATCH-07] Replace all user-facing Sprint labels and headers with Plan
+- 2026-12-24 21:45 [local-ai-harness]: [PATCH-09] Rename test_sprint_queue.py to test_plan_queue.py and update PlanQueue references
+- 2026-12-24 22:25 [external-chat]: [PATCH-01D] Fix ruff lint rules and CURRENT_WORK handoff test

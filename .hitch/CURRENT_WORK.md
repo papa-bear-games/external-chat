@@ -1,0 +1,3 @@
+- [x] Implement `external_chat/ai_gate.py` (schema validator, repo boundary checks, slice/patch executor, Tkinter input box)
+- [ ] Add `gate.bat` launcher and wire into `install.ps1`
+- [ ] Add unit tests for `ai_gate.py` and `gate.bat` in `tests/test_external_chat.py`

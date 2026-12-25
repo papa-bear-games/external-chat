@@ -28,7 +28,8 @@ def test_repo_map_excludes_ignored_dirs(tmp_path: Path) -> None:
 def test_handoff_enforces_line_cap_and_embeds_rules(tmp_path: Path) -> None:
     for i in range(80):
         (tmp_path / f"file_{i:02d}.py").write_text("x = 1\n", encoding="utf-8")
-    (tmp_path / "PLAN.md").write_text("- [ ] Finish task\n", encoding="utf-8")
+    (tmp_path / ".hitch").mkdir()
+    (tmp_path / ".hitch" / "CURRENT_WORK.md").write_text("- [ ] Finish task\n", encoding="utf-8")
     handoff = build_handoff(tmp_path)
     assert len(handoff.splitlines()) <= MAX_HANDOFF_LINES
     assert "User-Driven Direction" in handoff
@@ -44,6 +45,6 @@ def test_slice_formats_existing_and_missing_files(tmp_path: Path) -> None:
 
 
 def test_apply_patch_script_exists_and_enforces_lock():
-    ps1 = open("apply_patch.ps1", encoding="utf-8").read()
+    ps1 = Path("apply_patch.ps1").read_text(encoding="utf-8")
     assert "-AllowWorkflowEdit" in ps1
     assert "session_log.md" in ps1
