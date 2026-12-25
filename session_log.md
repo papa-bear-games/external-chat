@@ -228,3 +228,4 @@
 - 2026-12-24 22:42 [external-chat]: [PATCH-06] Fix tk.Frame tuple pady TclError on GUI startup
 - 2026-12-24 22:43 [external-chat]: [PATCH-07] Clear completed .hitch/CURRENT_WORK.md checklist
 - 2026-12-24 22:43 [external-chat]: [PATCH-07] Add right-click context menu (Paste/Copy/Clear) to gate input box and remove completed CURRENT_WORK.md
+- 2026-12-24 22:49 [external-chat]: [PATCH-08A] Center AI Gate header and input toolbar with larger fonts and placeholder
