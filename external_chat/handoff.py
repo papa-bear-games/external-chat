@@ -3,9 +3,10 @@ import subprocess
 from pathlib import Path
 
 from external_chat.repo_map import build_repo_map
+from external_chat.slice import _resolve_blueprint_root
 from external_chat.sync import MASTER_FILE, sync_memory
 
-MAX_HANDOFF_LINES = 105
+MAX_HANDOFF_LINES = 145
 
 
 def _sh(cmd: list[str], cwd: Path) -> str:
@@ -14,11 +15,22 @@ def _sh(cmd: list[str], cwd: Path) -> str:
 
 
 def _active_goal(root: Path) -> str:
+    sections: list[str] = []
+    bp_link = root / ".hitch" / "blueprint_link.json"
+    if bp_link.is_file():
+        sections.append(f"- Linked Blueprint Repo: `{bp_link.read_text(encoding='utf-8').strip()}` (use `@blueprint/...` in `slice` to inspect specs read-only)")
+    bp_prog = root / ".hitch" / "BUILD_PROGRESS.md"
+    if bp_prog.is_file():
+        unchecked = [ln.strip() for ln in bp_prog.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip().startswith("- [ ]")]
+        if unchecked:
+            sections.append(f"- Next Blueprint Stage: {unchecked[0]}")
     cw = root / ".hitch" / "CURRENT_WORK.md"
     if cw.is_file():
         body = cw.read_text(encoding="utf-8", errors="ignore").strip()
         if body:
-            return body
+            sections.append(body)
+    if sections:
+        return "\n".join(sections)
     return "- (No active CURRENT_WORK.md; ask user whether to work off PLAN.md, ROADMAP.md, or start a new task)"
 
 
@@ -48,9 +60,16 @@ def build_handoff(root: Path | None = None, max_lines: int = MAX_HANDOFF_LINES) 
         goal,
     ])
     used = sum(len(block.splitlines()) for block in header) + 1
+    bp_root = _resolve_blueprint_root(base)
     map_budget = max(5, max_lines - used)
-    repo_map = build_repo_map(base, max_lines=map_budget)
-    lines = ("\n".join(header + [repo_map])).splitlines()
+    if bp_root is not None:
+        half = max(5, map_budget // 2)
+        repo_map = build_repo_map(base, max_lines=half)
+        bp_map = build_repo_map(bp_root, max_lines=map_budget - half, title=f"BLUEPRINT_MAP (@blueprint/ -> {bp_root.name}):", prefix="@blueprint/")
+        lines = ("\n".join(header + [repo_map, bp_map])).splitlines()
+    else:
+        repo_map = build_repo_map(base, max_lines=map_budget)
+        lines = ("\n".join(header + [repo_map])).splitlines()
 
     if len(lines) > max_lines:
         lines = lines[:max_lines]

@@ -18,7 +18,9 @@ if (($callerDir -eq $wfDir) -and -not $AllowWorkflowEdit) {
 }
 
 if ((Test-Path (Join-Path $callerDir "pyproject.toml")) -or (Test-Path (Join-Path $callerDir "tests"))) {
+    $ErrorActionPreference = "Continue"
     $out = $(ruff check --fix . 2>&1; python -m pytest -q --ignore-glob="tests/test_step_*.py" 2>&1) | Out-String
+    $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) {
         $out | Set-Clipboard
         Write-Output $out

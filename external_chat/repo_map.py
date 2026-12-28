@@ -15,7 +15,7 @@ IGNORE_DIRS = {
 }
 
 
-def build_repo_map(root: Path | None = None, max_lines: int = 35) -> str:
+def build_repo_map(root: Path | None = None, max_lines: int = 35, *, title: str | None = None, prefix: str = "") -> str:
     """Return a compact REPO_MAP string for the given directory."""
     base = Path(root).resolve() if root is not None else Path.cwd().resolve()
     entries: list[str] = []
@@ -40,13 +40,13 @@ def build_repo_map(root: Path | None = None, max_lines: int = 35) -> str:
             line_count = sum(1 for _ in path.open("r", encoding="utf-8", errors="ignore"))
         except OSError:
             line_count = 0
-        entries.append(f"- {rel} ({line_count}L)")
+        entries.append(f"- {prefix}{rel} ({line_count}L)")
 
     if len(entries) > max_lines:
         omitted = len(entries) - (max_lines - 1)
         entries = entries[: max_lines - 1] + [f"- ... (+{omitted} more files)"]
 
-    header = f"REPO_MAP ({base.name}):"
+    header = title or f"REPO_MAP ({base.name}):"
     return "\n".join([header] + entries) if entries else f"{header}\n- (empty)"
 
 
