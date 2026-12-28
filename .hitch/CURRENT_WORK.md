@@ -1,1 +1,10 @@
-- [x] Update `gate` so when `apply_patch` fails (`pytest` or `ruff`), `gate` captures and returns the full failure traceback directly inside `"details"` in its JSON response instead of `"FAILED - error copied to clipboard! Just press Ctrl+V."` (and avoid clobbering the error when copying output)
+- [x] Ignore `.env` and `.env.*` in `.gitignore`
+- [x] Create `external_chat/llm_client.py` (Local OpenAI-compatible + Google AI Studio API + `.env` secret manager) and unit tests
+- [x] Wire `Clipboard Mode` vs. `API Mode` toggle, provider selector (`local` | `google`), and masked `.env` config modal into `external_chat/ai_gate.py`
+- [x] Implement ADR-009 downloadable .json file ingestion in external_chat/ai_gate.py (Downloads folder auto-watcher, clipboard file-drop paste, Load .json picker, and drag-and-drop) with unit tests
+- [x] Update external_chat/EXTERNAL_CHAT_MEMORY.md to allow downloadable .json packets (slice-<ID>.json / patch-<ID>.json / gate_<ID>.json)
+- [x] Implement ADR-010 ===MARKER=== Delimiter-Based Framing Anti-Corruption Adapter in external_chat/ai_gate.py and make it default in EXTERNAL_CHAT_MEMORY.md
+- [x] Implement multi-patch Auto-Loop in external_chat/ai_gate.py with `done` action, Stop button, and live step-by-step progress readouts
+- [x] Add live Auto-Loop telemetry banner with animated spinner, loop/patch/task counters, and phase readouts
+- [x] Make Auto-Loop self-heal both Gate rejections and transient API/rate-limit errors (`PATCH-05`)
+- [x] Add `claude-cli` (`claude -p`) provider with selectable model (`haiku`/`sonnet`/`opus`) and effort (`low`/`medium`/`high`) presets (`PATCH-06`)

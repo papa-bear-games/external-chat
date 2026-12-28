@@ -1,3 +1,3 @@
 @echo off
-set "PYTHONPATH=C:\Users\scott\Repos\GitHub\external-chat"
+set "PYTHONPATH=%~dp0."
 python -m external_chat.slice %*

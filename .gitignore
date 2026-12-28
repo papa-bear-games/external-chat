@@ -2,3 +2,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 HANDOFF.md
+.env
+.env.*
+session_log.md
+.hitch/gate_errors.log
+session_log.md
+.hitch/gate_errors.log

@@ -1,2 +1,2 @@
 @echo off
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\scott\Repos\GitHub\external-chat\apply_patch.ps1" %*
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0apply_patch.ps1" %*
