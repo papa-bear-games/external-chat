@@ -1,32 +1,47 @@
 # external-chat
 
-A standalone, repository-agnostic desktop gatekeeper and workflow toolset (`handoff`, `slice`, `gate`, `apply_patch`) for Windows that keeps AI coding sessions synchronized with any local Git repository?enforcing zero-guessing file inspection, atomic micro-patches with automatic rollback, and test-gated commits.
+A standalone, repository-agnostic desktop gatekeeper and workflow toolset (`handoff`, `slice`, `gate`, `apply_patch`) for Windows that keeps AI coding sessions synchronized with any local Git repository -- enforcing zero-guessing file inspection, atomic micro-patches with automatic rollback, and test-gated commits.
 
-## Key Features
-- **Zero-Guessing 4-Step Workflow:** Inspect live line-numbered files (`slice`), apply exact string-replacement patches atomically (`patch`), run linters/tests automatically (`apply_patch`), and verify every step.
-- **Zero-Escaping `===MARKER===` Framing & JSON Support:** Accepts raw multi-line code blocks inside `===OLD===` / `===NEW===` markers (no JSON string-escaping needed), strict JSON payloads, and downloadable `.json` packets (via drag-and-drop, file picker, clipboard file paste, or `Downloads` auto-watch).
-- **Dual Transport (Clipboard Mode & API Mode):**
-  - **Clipboard Mode:** Works with any browser-based AI chat (`Paste & Execute` with one-click clipboard copy).
-  - **API Mode & Multi-Patch Auto-Loop:** Connects directly to **Local OpenAI-compatible servers** (e.g., Ollama / llama.cpp), **Google AI Studio (Gemini)**, or **Claude CLI (`claude -p`)**, with an automated self-healing patch loop, progress tracking via `.hitch/CURRENT_WORK.md`, and an Audit Report builder.
-- **Portable & Repo-Agnostic:** Uses relative `%~dp0` launchers and stores global API credentials outside repositories in `~/.external_chat/global.env`.
+## Prerequisites
+- **Windows 10 or 11** with PowerShell
+- **Python 3.10+** on `PATH` (standard library only, including `tkinter` -- zero third-party `pip` dependencies required to run)
+- **Git** initialized in any target repository you work on
+- **Optional:** `ruff` and `pytest` (automatically run during `apply_patch` when a target repo contains `pyproject.toml` or `tests/`), or [Claude CLI](https://docs.anthropic.com/en/docs/claude-code) (`claude`) for the `claude-cli` provider
 
-## Quick Start (Windows)
+## Installation
 1. **Clone the repository:**
    ```powershell
-   git clone https://github.com
+   git clone https://github.com/papa-bear-games/external-chat.git
    cd external-chat
    ```
-2. **Install to your Windows User `PATH`:**
+2. **Register the CLI launchers on your Windows User `PATH`:**
    ```powershell
    .\install.ps1
    ```
-   This adds the `external-chat` directory to your User `PATH` so `handoff`, `slice`, `gate`, and `apply_patch` can be run from inside **any** local Git repository.
+   This generates portable `%~dp0` batch launchers (`handoff.bat`, `slice.bat`, `gate.bat`, `apply_patch.bat`) and adds the folder to your User `PATH`. Open a new terminal window after running `install.ps1`.
+
+## How to Run and Use
+Open a terminal inside **any** local Git repository you want to work on:
+
+1. **Generate a repository handoff snapshot:**
+   ```powershell
+   handoff
+   ```
+   This writes `HANDOFF.md` (current branch, `git status`, last 5 commits, `.hitch/CURRENT_WORK.md` checklist, and `REPO_MAP`), syncs `EXTERNAL_CHAT_MEMORY.md` to `~/.external_chat/`, and copies the handoff prompt to your clipboard.
+2. **Launch the desktop Gate GUI:**
+   ```powershell
+   gate
+   ```
+   (Or run `python -m external_chat.ai_gate` directly.)
+3. **Choose your mode in the Gate window:**
+   - **Clipboard Mode (any web AI chat):** Paste your clipboard (`handoff`) into your AI chat along with your goal. When the AI replies with a `slice` or `patch` block, copy it and click **Paste & Execute** (`Ctrl+Enter`) in Gate. Gate applies the slice/patch, runs linters/tests, commits, and copies the receipt back to your clipboard.
+   - **API Mode & Auto-Loop:** Switch the mode toggle to **API**, pick a provider (`local`, `google`, or `claude-cli`), and click the **API / Env Config** button in the header to enter your endpoint URL or API key (stored globally outside your repos in `~/.external_chat/global.env`). Enable **Auto-Loop** to execute multi-patch checklists automatically until `done`.
 
 ## The 4-Step Gate Workflow
-1. **Handoff (`handoff`):** Run `handoff` in your target repo to generate `HANDOFF.md` (branch, `git status`, recent commits, `.hitch/CURRENT_WORK.md` checklist, and `REPO_MAP`) and copy it to your clipboard.
-2. **Slice (`gate` -> `slice`):** The AI requests exact files via `===ACTION=== slice`; `gate` copies line-numbered file contents back to your clipboard.
-3. **Patch (`gate` -> `patch`):** The AI outputs an atomic edit block; `gate` validates repo boundaries, applies exact string replacements (rolling back automatically if any check fails), runs `ruff` / `pytest` via `apply_patch`, and commits cleanly.
-4. **Verify:** Paste the confirmation or rejection receipt back to advance to the next step.
+1. **Handoff (`handoff`):** Captures live repo state and active checklist items.
+2. **Slice (`slice`):** Gate reads exact requested files with line numbers so the AI never guesses code.
+3. **Patch (`patch`):** Gate validates repo boundaries, verifies exact `===OLD===` matches, applies edits atomically (with full rollback on failure), runs `ruff` / `pytest`, and creates a Git commit.
+4. **Verify:** Receipt or error details are returned for the next step.
 
 ## License
-[MIT](LICENSE) ? Copyright (c) 2026 Papa Bear Games.
+[MIT](LICENSE) - Copyright (c) 2026 Papa Bear Games.
