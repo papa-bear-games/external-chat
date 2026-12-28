@@ -1,2 +1,10 @@
+[project]
+name = "external-chat"
+version = "0.1.0"
+description = "Repo-agnostic desktop gatekeeper and workflow toolset for AI coding sessions"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
