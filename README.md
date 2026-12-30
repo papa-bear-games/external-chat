@@ -34,7 +34,7 @@ Open a terminal inside **any** local Git repository you want to work on:
    ```
    (Or run `python -m external_chat.ai_gate` directly.)
 3. **Choose your mode in the Gate window:**
-   - **Clipboard Mode (any web AI chat):** Paste your clipboard (`handoff`) into your AI chat along with your goal. When the AI replies with a `slice` or `patch` block, copy it and click **Paste & Execute** (`Ctrl+Enter`) in Gate. Gate applies the slice/patch, runs linters/tests, commits, and copies the receipt back to your clipboard.
+   - **Clipboard Mode (any web AI chat):** Paste your clipboard (`handoff`) into your AI chat along with your goal. When the AI replies with a `slice` or `patch` block, copy it and click **Paste & Execute** (`Ctrl+Enter`) in Gate. (The input box is hidden while **Auto-Execute** is checked; uncheck it to paste, review, and execute by hand.) Gate applies the slice/patch, runs linters/tests, commits, and copies the receipt back to your clipboard.
    - **API Mode & Auto-Loop:** Switch the mode toggle to **API**, pick a provider (`local`, `google`, or `claude-cli`), and click the **API / Env Config** button in the header to enter your endpoint URL or API key (stored globally outside your repos in `~/.external_chat/global.env`). Enable **Auto-Loop** to execute multi-patch checklists automatically until `done`.
 
 ## The 4-Step Gate Workflow
