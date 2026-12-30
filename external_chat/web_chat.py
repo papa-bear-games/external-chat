@@ -175,6 +175,8 @@ class WebChat:
             box.wait_for(state="visible", timeout=30000)
         except Exception as exc:
             self._check_blocked()
+            if "not currently available" in page.locator("body").inner_text():
+                raise WebChatError("Google says AI Mode is not available for this browser or account. Signing in in the browser window may help.") from exc
             raise WebChatError("Could not find the chat's message box. The page layout may have changed.") from exc
         seen_blocks = page.locator(code_sel).count()
         box.fill(msg)
