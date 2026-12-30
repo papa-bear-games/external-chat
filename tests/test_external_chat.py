@@ -208,6 +208,17 @@ def test_panes_place_buttons_below_text_boxes() -> None:
     assert 'chat_btn_bar.pack(side="bottom"' in api_sec and 'width=15' in clip_sec and 'minsize=215' in api_sec
 
 
+def test_auto_execute_hides_input_box() -> None:
+    src = Path("external_chat/ai_gate.py").read_text(encoding="utf-8")
+    sync = src.split("def sync_exec_buttons() -> None:", 1)[1].split("    sync_exec_buttons()\n", 1)[0]
+    reset, rest = sync.split("if auto_exec_var.get():", 1)
+    checked, unchecked = rest.split("        else:\n", 1)
+    assert "in_box)" in reset and "w.pack_forget()" in reset
+    assert "in_box.pack(" not in checked and "clip_split.forget(clip_top)" in checked
+    assert "in_box.pack(" in unchecked and "clip_split.add(clip_top" in unchecked
+    assert src.count("in_box.pack(") == 1
+
+
 def test_app_version_correlates_with_git_commits(tmp_path: Path) -> None:
     from external_chat import APP_VERSION, get_app_version
 

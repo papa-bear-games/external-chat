@@ -875,14 +875,12 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     clip_frame = tk.Frame(work_host)
     clip_split = tk.PanedWindow(clip_frame, orient="vertical", sashwidth=6, bg="#334155", bd=0)
     clip_split.pack(fill="both", expand=True, padx=14, pady=(6, 8))
-    clip_top = tk.Frame(clip_split)
+    clip_top = tk.Frame(clip_frame)  # sibling of clip_split so it can sit in the split or stand alone above it
     clip_bot = tk.Frame(clip_split)
-    clip_split.add(clip_top, minsize=215, stretch="always")
     clip_split.add(clip_bot, minsize=215, stretch="always")
     in_bar = tk.Frame(clip_top)
     in_bar.pack(side="bottom", fill="x", pady=(2, 6))
     in_box = scrolledtext.ScrolledText(clip_top, height=2, wrap="none", font=("Consolas", 12), undo=True)
-    in_box.pack(side="top", fill="both", expand=True, pady=(0, 4))
     in_box.insert("1.0", INPUT_PLACEHOLDER)
     in_box.bind("<FocusIn>", lambda _e: in_box.delete("1.0", "end") if in_box.get("1.0", "end-1c") == INPUT_PLACEHOLDER else None)
     p_exec_btn = tk.Button(in_bar, text="Paste & Execute", width=15, command=lambda: paste_and_exec(), bg="#1b7f3b", activebackground="#15803d", fg="white", activeforeground="white", disabledforeground="#ffffff", font=("Segoe UI", 11, "bold"), padx=8, pady=4)
@@ -892,12 +890,24 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     auto_exec_chk = tk.Checkbutton(in_bar, text="Auto-Execute", variable=auto_exec_var, command=lambda: sync_exec_buttons(), font=("Segoe UI", 10, "bold"))
     watch_dl_chk = tk.Checkbutton(in_bar, text="Watch Downloads", variable=watch_dl_var, font=("Segoe UI", 10, "bold"))
 
+    clear_in_btn = tk.Button(in_bar, text="Clear Input", command=reset_in_box, font=("Segoe UI", 11), padx=12, pady=4)
+
     def sync_exec_buttons() -> None:
-        for w in (p_exec_btn, paste_btn, exec_btn, load_json_btn, auto_exec_chk, watch_dl_chk):
+        for w in (p_exec_btn, paste_btn, exec_btn, load_json_btn, auto_exec_chk, watch_dl_chk, clear_in_btn, in_box):
             w.pack_forget()
         if auto_exec_var.get():
+            # Input box hidden: only the button bar remains, above a full-height output pane.
+            if str(clip_top) in map(str, clip_split.panes()):
+                clip_split.forget(clip_top)
+            clip_top.pack(before=clip_split, fill="x", padx=14, pady=(6, 0))
+            if root.focus_get() == in_box:
+                root.focus_set()
             p_exec_btn.pack(side="left", padx=(0, 6))
         else:
+            clip_top.pack_forget()
+            clip_split.add(clip_top, before=clip_bot, minsize=215, stretch="always")
+            in_box.pack(side="top", fill="both", expand=True, pady=(0, 4))
+            clear_in_btn.pack(side="right")
             paste_btn.pack(side="left", padx=(0, 6))
             exec_btn.pack(side="left", padx=(0, 6))
         load_json_btn.pack(side="left", padx=(0, 6))
@@ -905,7 +915,6 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
         watch_dl_chk.pack(side="left")
 
     sync_exec_buttons()
-    tk.Button(in_bar, text="Clear Input", command=reset_in_box, font=("Segoe UI", 11), padx=12, pady=4).pack(side="right")
 
     def clear_stale(_e: object = None) -> None:
         if last_out["text"]:
@@ -960,8 +969,9 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
         return "break"
 
     def paste_and_exec() -> None:
+        in_box.delete("1.0", "end")  # never re-run leftover hidden text if the clipboard is empty
         paste_clip()
-        do_exec()
+        do_exec(override_raw=in_box.get("1.0", "end-1c"))
 
     in_box.bind("<Key>", clear_stale)
     in_box.bind("<Control-v>", paste_clip)
@@ -1219,9 +1229,13 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
         threading.Thread(target=worker, daemon=True).start()
 
     def do_exec(_e: object = None, *, override_raw: str | None = None, from_paste: bool = False) -> str:
-        if (view_var.get() == "Tabs" and mode_var.get() == "API") or (view_var.get() == "Split" and root.focus_get() == chat_input):
-            send_chat_msg()
-            return "break"
+        if override_raw is None:
+            if (view_var.get() == "Tabs" and mode_var.get() == "API") or (view_var.get() == "Split" and root.focus_get() == chat_input):
+                send_chat_msg()
+                return "break"
+            if auto_exec_var.get():
+                paste_and_exec()
+                return "break"
         raw_in = override_raw if override_raw is not None else in_box.get("1.0", "end-1c")
         if raw_in.strip() == INPUT_PLACEHOLDER:
             raw_in = ""
