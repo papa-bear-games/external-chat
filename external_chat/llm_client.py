@@ -1,6 +1,7 @@
 """Pure-stdlib LLM client for Local OpenAI-compatible and Google AI Studio APIs."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -129,6 +130,10 @@ def save_env_config(root: Path, updates: dict[str, str], *, sync_global: bool = 
 def check_llm_connection(provider: str, root: Path, *, opener: Callable | None = None) -> tuple[bool, str]:
     cfg = load_env_config(root)
     prov = provider.strip().lower()
+    if prov == "google-web":
+        if importlib.util.find_spec("playwright") is None:
+            return False, "FAILED (google-web): Playwright is not installed. Run: python -m pip install playwright"
+        return True, "READY (google-web): Playwright is installed. The browser opens when a run starts."
     if prov == "google":
         model = cfg.get("GEMINI_MODEL", DEFAULT_ENV["GEMINI_MODEL"])
     elif prov == "claude-cli":
@@ -180,6 +185,9 @@ def query_llm(provider: str, messages: list[dict[str, str]], root: Path, *, syst
         req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
         data = _send_json(req, send)
         return data["candidates"][0]["content"]["parts"][0]["text"]
+    if prov == "google-web":
+        from external_chat.web_chat import WEB_CHAT
+        return WEB_CHAT.ask(list(messages), system_prompt, cfg)
     if prov == "claude-cli":
         exe = (shutil.which("claude.exe") if os.name == "nt" else None) or shutil.which("claude")
         if not exe:

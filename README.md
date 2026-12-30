@@ -4,7 +4,7 @@ A standalone, repository-agnostic desktop gatekeeper and workflow toolset (`hand
 
 ## Prerequisites
 - **Windows 10 or 11** with PowerShell
-- **Python 3.10+** on `PATH` (standard library only, including `tkinter` -- zero third-party `pip` dependencies required to run)
+- **Python 3.10+** on `PATH` (standard library only, including `tkinter` -- zero third-party `pip` dependencies required to run, except the optional Google AI Mode provider below)
 - **Git** initialized in any target repository you work on
 - **Optional:** `ruff` and `pytest` (automatically run during `apply_patch` when a target repo contains `pyproject.toml` or `tests/`), or [Claude CLI](https://docs.anthropic.com/en/docs/claude-code) (`claude`) for the `claude-cli` provider
 
@@ -36,6 +36,7 @@ Open a terminal inside **any** local Git repository you want to work on:
 3. **Choose your mode in the Gate window:**
    - **Clipboard Mode (any web AI chat):** Paste your clipboard (`handoff`) into your AI chat along with your goal. When the AI replies with a `slice` or `patch` block, copy it and click **Paste & Execute** (`Ctrl+Enter`) in Gate. (The input box is hidden while **Auto-Execute** is checked; uncheck it to paste, review, and execute by hand.) Gate applies the slice/patch, runs linters/tests, commits, and copies the receipt back to your clipboard.
    - **API Mode & Auto-Loop:** Switch the mode toggle to **API**, pick a provider (`local`, `google`, or `claude-cli`), and click the **API / Env Config** button in the header to enter your endpoint URL or API key (stored globally outside your repos in `~/.external_chat/global.env`). Enable **Auto-Loop** to execute multi-patch checklists automatically until `done`.
+   - **Google AI Mode in the browser (`google-web`, no API key):** Run `python -m pip install playwright` once (it uses your installed Chrome or Edge). Add open `[ ]` items to `.hitch/CURRENT_WORK.md` or type a goal in the API tab, then click **Start Google AI Mode**. Gate opens a browser window, sends the handoff, and relays replies and gate results until `done`, **Stop**, or 25 rounds. Patches are committed without asking. The browser runs openly as automated; if Google shows a verification page, the run stops. Google's terms restrict automated use, so access may be blocked. If the page layout changes, set `WEB_CHAT_INPUT_SELECTOR` / `WEB_CHAT_CODE_SELECTOR` in `~/.external_chat/global.env`.
 
 ## The 4-Step Gate Workflow
 1. **Handoff (`handoff`):** Captures live repo state and active checklist items.

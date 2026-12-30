@@ -33,6 +33,7 @@ from external_chat.llm_client import (
     save_repo_ui_config,
 )
 from external_chat.slice import build_slice
+from external_chat.web_chat import HALT_PREFIX, WEB_CHAT
 
 WORKFLOW_DIR = Path(__file__).resolve().parent.parent
 INPUT_PLACEHOLDER = "Paste ===ACTION=== packet or JSON here..."
@@ -1011,7 +1012,7 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     api_bar = tk.Frame(api_frame, padx=12)
     api_bar.pack(fill="x", pady=(4, 4))
     tk.Label(api_bar, text="Provider:", font=("Segoe UI", 11, "bold")).pack(side="left")
-    prov_menu = tk.OptionMenu(api_bar, prov_var, "local", "google", "claude-cli")
+    prov_menu = tk.OptionMenu(api_bar, prov_var, "local", "google", "google-web", "claude-cli")
     prov_menu.config(font=("Segoe UI", 10, "bold"), pady=3)
     prov_menu.pack(side="left", padx=(4, 6))
     tk.Button(api_bar, text="Setup", command=open_env_modal, bg="#334155", fg="white", font=("Segoe UI", 11, "bold"), padx=12, pady=4).pack(side="left", padx=(0, 6))
@@ -1019,6 +1020,7 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
     tk.Checkbutton(api_bar, text="Auto-Loop", variable=auto_loop_var, font=("Segoe UI", 10, "bold")).pack(side="left", padx=2)
     stop_loop_btn = tk.Button(api_bar, text="Stop", command=lambda: (stop_loop_evt.set(), status_var.set("Stopping Auto-Loop after current step...")), bg="#b91c1c", fg="white", disabledforeground="#ffffff", font=("Segoe UI", 10, "bold"), padx=10, pady=3, state="disabled")
     stop_loop_btn.pack(side="left", padx=(4, 2))
+    tk.Button(api_bar, text="Start Google AI Mode", command=lambda: start_web_run(), bg="#1b7f3b", activebackground="#15803d", fg="white", activeforeground="white", font=("Segoe UI", 10, "bold"), padx=10, pady=3).pack(side="left", padx=(4, 2))
     tk.Button(api_bar, text="Reset", command=lambda: reset_chat(), font=("Segoe UI", 11), padx=10, pady=4).pack(side="right")
 
     api_split = tk.PanedWindow(api_frame, orient="vertical", sashwidth=6, bg="#334155", bd=0)
@@ -1158,6 +1160,27 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
         text = preloaded if preloaded is not None else write_and_copy_handoff(repo_root).read_text(encoding="utf-8")
         _dispatch_chat(text, label=f"Handoff snapshot ({len(text.splitlines())} lines)")
 
+    def start_web_run() -> None:
+        if str(stop_loop_btn.cget("state")) == "normal":
+            status_var.set("A run is already in progress - press Stop first.")
+            status_lbl.config(fg="#b45309")
+            return
+        goal = chat_input.get("1.0", "end-1c").strip()
+        done_n, total_n, _nxt = summarize_work_progress(repo_root)
+        mode_var.set("API")
+        switch_mode()
+        if not goal and done_n >= total_n:
+            status_var.set("Nothing to work on: type a goal below, or add open items to .hitch/CURRENT_WORK.md.")
+            status_lbl.config(fg="#b45309")
+            return
+        prov_var.set("google-web")
+        auto_loop_var.set(True)
+        text = write_and_copy_handoff(repo_root).read_text(encoding="utf-8")
+        if goal:
+            chat_input.delete("1.0", "end")
+            text = f"{text}\n\n## User Request\n{goal}"
+        send_handoff_chat(preloaded=text)
+
     def send_chat_msg() -> None:
         msg = chat_input.get("1.0", "end-1c").strip()
         if not msg:
@@ -1185,7 +1208,7 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
                     is_done, is_applied = ok and '"status": "DONE"' in out, ok and '"status": "APPLIED"' in out
                     patches_applied += int(is_applied)
                     fail_streak = 0 if ok else (fail_streak + 1)
-                    can_repair = (not ok) and fail_streak <= 3
+                    can_repair = (not ok) and fail_streak <= 3 and not (not reply and HALT_PREFIX in out)
                     will_cont = auto_loop_var.get() and (ok or can_repair) and not is_done and step_num < max_steps and not stop_loop_evt.is_set()
                     root.after(0, lambda r=reply, o=out, s=ok, n=step_num, pc=patches_applied, d=is_done, ap=is_applied, c=will_cont, fs=fail_streak: _render(r, o, s, prov, n, pc, d, ap, c, fs))
                     if not will_cont:
@@ -1278,6 +1301,7 @@ def run_gui_app(repo_root: Path, *, run_commit: bool = True) -> int:
                 save_repo_ui_config(repo_root, {"AI_GATE_GEOMETRY": geo})
         except Exception:  # noqa: BLE001, S110
             pass
+        WEB_CHAT.close()
         if lock_file.exists():
             lock_file.unlink()
         root.destroy()
